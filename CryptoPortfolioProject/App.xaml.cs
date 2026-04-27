@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using CryptoPortfolioProject.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CryptoPortfolioProject
 {

@@ -1,23 +1,52 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:CryptoPortfolioProject.Models"
+             xmlns:converters="clr-namespace:CryptoPortfolioProject.Converters"
              x:Class="CryptoPortfolioProject.AddCoinPage"
              BackgroundColor="#0F0F14">
 
-    <VerticalStackLayout Padding="20,12,20,20" Spacing="20">
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <Color x:Key="SurfaceColor">#1A1A24</Color>
+            <Color x:Key="PrimaryColor">#6C63FF</Color>
+            <Color x:Key="PrimaryContainerColor">#2D2A4A</Color>
+            <Color x:Key="OnSurfaceColor">#E8E8F0</Color>
+            <Color x:Key="OnSurfaceVariantColor">#9090A8</Color>
+            <Color x:Key="DividerColor">#2A2A38</Color>
+            <Color x:Key="PositiveColor">#4CAF8A</Color>
+            <Color x:Key="NegativeColor">#F05C6A</Color>
+
+            <converters:IsNotNullConverter x:Key="IsNotNullConverter" />
+
+            <Style x:Key="CardBorder" TargetType="Border">
+                <Setter Property="BackgroundColor" Value="{StaticResource SurfaceColor}" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Stroke" Value="{StaticResource DividerColor}" />
+                <Setter Property="StrokeThickness" Value="1" />
+                <Setter Property="StrokeShape">
+                    <Setter.Value>
+                        <RoundRectangle CornerRadius="16" />
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <VerticalStackLayout Padding="20,12,20,20" Spacing="16">
 
         <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16" VerticalOptions="Center">
-
             <SearchBar Grid.Column="0"
                        Placeholder="Search crypto (e.g. BTC)..."
                        PlaceholderColor="#9090A8"
                        TextColor="White"
                        CancelButtonColor="#6C63FF"
-                       BackgroundColor="Transparent" />
+                       BackgroundColor="Transparent"
+                       Text="{Binding SearchQuery}" />
 
-            <Label Grid.Column="1" 
-                   Text="Cancel" 
-                   TextColor="#6C63FF" 
+            <Label Grid.Column="1"
+                   Text="Cancel"
+                   TextColor="#6C63FF"
                    FontSize="16"
                    FontAttributes="Bold"
                    VerticalOptions="Center">
@@ -25,8 +54,89 @@
                     <TapGestureRecognizer Tapped="OnCancelTapped" />
                 </Label.GestureRecognizers>
             </Label>
-
         </Grid>
+
+        <Border Style="{StaticResource CardBorder}"
+                IsVisible="{Binding IsSearchResultsVisible}"
+                MaximumHeightRequest="300">
+            <CollectionView ItemsSource="{Binding SearchResults}">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:Coin">
+                        <Grid ColumnDefinitions="*,Auto"
+                              Padding="16,12"
+                              ColumnSpacing="8">
+                            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                <Label Text="{Binding Name}"
+                                       FontSize="14"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource OnSurfaceColor}" />
+                                <Label Text="{Binding Symbol}"
+                                       FontSize="12"
+                                       TextColor="{StaticResource OnSurfaceVariantColor}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1"
+                                   Text="{Binding CurrentPrice, StringFormat='${0:N2}'}"
+                                   FontSize="13"
+                                   TextColor="{StaticResource OnSurfaceColor}"
+                                   VerticalOptions="Center" />
+                            <Grid.GestureRecognizers>
+                                <TapGestureRecognizer
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.SelectCoinCommand}"
+                                    CommandParameter="{Binding .}" />
+                            </Grid.GestureRecognizers>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Border>
+
+        <Border Style="{StaticResource CardBorder}"
+                IsVisible="{Binding IsCoinSelected}"
+                Padding="16,14">
+            <VerticalStackLayout Spacing="8">
+                <Label Text="AMOUNT"
+                       FontSize="12"
+                       CharacterSpacing="1.5"
+                       TextColor="{StaticResource OnSurfaceVariantColor}" />
+                <Entry Placeholder="0.00"
+                       PlaceholderColor="#9090A8"
+                       TextColor="White"
+                       BackgroundColor="Transparent"
+                       Keyboard="Numeric"
+                       FontSize="24"
+                       FontAttributes="Bold"
+                       Text="{Binding AmountText}" />
+                <Label FontSize="13" TextColor="{StaticResource OnSurfaceVariantColor}">
+                    <Label.Text>
+                        <MultiBinding StringFormat="1 {0} = ${1:N2}">
+                            <Binding Path="SelectedCoin.Symbol" />
+                            <Binding Path="SelectedCoin.CurrentPrice" />
+                        </MultiBinding>
+                    </Label.Text>
+                </Label>
+            </VerticalStackLayout>
+        </Border>
+
+        <Border WidthRequest="200"
+                HeightRequest="52"
+                HorizontalOptions="Center"
+                BackgroundColor="{StaticResource PrimaryColor}"
+                Stroke="Transparent"
+                StrokeThickness="0"
+                IsVisible="{Binding IsCoinSelected}">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="14" />
+            </Border.StrokeShape>
+            <Border.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnAddTapped" />
+            </Border.GestureRecognizers>
+            <Label Text="Add to Portfolio"
+                   FontSize="16"
+                   FontAttributes="Bold"
+                   TextColor="White"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center" />
+        </Border>
 
     </VerticalStackLayout>
 

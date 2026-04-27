@@ -1,6 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:CryptoPortfolioProject.Models"
+             xmlns:converters="clr-namespace:CryptoPortfolioProject.Converters"
              x:Class="CryptoPortfolioProject.MainPage"
              Shell.NavBarIsVisible="False"
              BackgroundColor="#0F0F14">
@@ -16,6 +18,8 @@
             <Color x:Key="PositiveColor">#4CAF8A</Color>
             <Color x:Key="NegativeColor">#F05C6A</Color>
             <Color x:Key="DividerColor">#2A2A38</Color>
+
+            <converters:PriceChangeColorConverter x:Key="PriceChangeColorConverter" />
 
             <Style x:Key="CardBorder" TargetType="Border">
                 <Setter Property="BackgroundColor" Value="{StaticResource SurfaceColor}" />
@@ -40,9 +44,90 @@
                 <Setter Property="FontSize" Value="14" />
                 <Setter Property="TextColor" Value="{StaticResource OnSurfaceColor}" />
             </Style>
+
+            <!-- DataTemplate dla wpisu portfolio -->
+            <DataTemplate x:Key="PortfolioEntryTemplate" x:DataType="models:PortfolioEntry">
+                <SwipeView>
+                    <!-- Swipe w prawo → usuń -->
+                    <SwipeView.RightItems>
+                        <SwipeItems Mode="Execute">
+                            <SwipeItem Text="Usuń"
+                                       BackgroundColor="#F05C6A"
+                                       Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.RemoveEntryCommand}"
+                                       CommandParameter="{Binding .}" />
+                        </SwipeItems>
+                    </SwipeView.RightItems>
+                    <!-- Swipe w lewo → edytuj ilość -->
+                    <SwipeView.LeftItems>
+                        <SwipeItems Mode="Execute">
+                            <SwipeItem Text="Edytuj"
+                                       BackgroundColor="#6C63FF"
+                                       Invoked="OnEditSwipeInvoked" />
+                        </SwipeItems>
+                    </SwipeView.LeftItems>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="Auto,*,Auto"
+                          Padding="16,14"
+                          ColumnSpacing="14">
+
+                            <!-- Ikona: pierwsza litera symbolu -->
+                            <Border Grid.Column="0"
+                                WidthRequest="44"
+                                HeightRequest="44"
+                                Padding="0"
+                                BackgroundColor="{StaticResource PrimaryContainerColor}"
+                                Stroke="Transparent"
+                                StrokeThickness="0">
+                                <Border.StrokeShape>
+                                    <RoundRectangle CornerRadius="14" />
+                                </Border.StrokeShape>
+                                <Label Text="{Binding Coin.Symbol}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource PrimaryColor}"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center" />
+                            </Border>
+
+                            <!-- Nazwa i ilość -->
+                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                <Label Text="{Binding Coin.Name}"
+                                   FontSize="15"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource OnSurfaceColor}" />
+                                <Label FontSize="12"
+                                   TextColor="{StaticResource OnSurfaceVariantColor}">
+                                    <Label.Text>
+                                        <MultiBinding StringFormat="{}{0:G} {1}">
+                                            <Binding Path="Amount" />
+                                            <Binding Path="Coin.Symbol" />
+                                        </MultiBinding>
+                                    </Label.Text>
+                                </Label>
+                            </VerticalStackLayout>
+
+                            <!-- Wartość i zmiana 24h -->
+                            <VerticalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center" HorizontalOptions="End">
+                                <Label Text="{Binding CurrentValue, StringFormat='${0:N2}'}"
+                                   FontSize="15"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource OnSurfaceColor}"
+                                   HorizontalOptions="End" />
+                                <Label Text="{Binding Coin.PriceChangePercent24h, StringFormat='{0:+0.00;-0.00}%'}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   HorizontalOptions="End"
+                                   TextColor="{Binding Coin.PriceChangePercent24h, Converter={StaticResource PriceChangeColorConverter}}" />
+                            </VerticalStackLayout>
+
+                        </Grid>
+                    </Border>
+                </SwipeView>
+            </DataTemplate>
         </ResourceDictionary>
     </ContentPage.Resources>
-    
+
     <Grid RowDefinitions="Auto,*" RowSpacing="10">
 
         <Grid Grid.Row="0"
@@ -51,9 +136,8 @@
               ColumnDefinitions="*, Auto">
 
             <VerticalStackLayout Grid.Column="0" Spacing="2">
-                <Label Text="MY PORTFOLIO"
-                       Style="{StaticResource LabelCaption}"/>
-                <Label Text="Overwiew"
+                <Label Text="MY PORTFOLIO" Style="{StaticResource LabelCaption}"/>
+                <Label Text="Overview"
                        FontSize="22"
                        FontAttributes="Bold"
                        TextColor="{StaticResource OnSurfaceColor}"/>
@@ -80,13 +164,12 @@
         </Grid>
 
         <ScrollView Grid.Row="1">
-            <VerticalStackLayout Spacing="0"
-                                 Padding="0,0,0,96">
+            <VerticalStackLayout Spacing="0" Padding="0,0,0,96">
 
                 <Border Margin="16,0,16,20"
                         Style="{StaticResource CardBorder}"
                         BackgroundColor="{StaticResource PrimaryContainerColor}">
-                    <Grid RowDefinitions="Auto,Auto,Auto,Auto"
+                    <Grid RowDefinitions="Auto,Auto,Auto"
                           Padding="24,28">
 
                         <Label Grid.Row="0"
@@ -95,137 +178,32 @@
                                TextColor="#9B97CC" />
 
                         <Label Grid.Row="1"
-                               Text="$48,392.71"
+                               Text="{Binding TotalValue, StringFormat='${0:N2}'}"
                                FontSize="42"
                                FontAttributes="Bold"
                                TextColor="{StaticResource OnSurfaceColor}"
                                Margin="0,8,0,0" />
 
-                        <HorizontalStackLayout Grid.Row="2"
-                                               Spacing="8"
-                                               Margin="0,6,0,0">
-                            <Border BackgroundColor="#1F3D2E"
-                                    Padding="8,4"
-                                    Stroke="Transparent"
-                                    StrokeThickness="0">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="8" />
-                                </Border.StrokeShape>
-                                <Label Text="▲ +5.42%"
-                                       FontSize="13"
-                                       FontAttributes="Bold"
-                                       TextColor="{StaticResource PositiveColor}" />
-                            </Border>
-                            <Label Text="+$2,487.30 today"
-                                   Style="{StaticResource LabelCaption}"
-                                   VerticalOptions="Center" />
-                        </HorizontalStackLayout>
-
+                        <ActivityIndicator Grid.Row="2"
+                                           IsRunning="{Binding IsLoading}"
+                                           IsVisible="{Binding IsLoading}"
+                                           Color="{StaticResource PrimaryColor}"
+                                           Margin="0,8,0,0"
+                                           HorizontalOptions="Start" />
                     </Grid>
                 </Border>
 
-                <Grid Padding="20,0,20,12"
-                      ColumnDefinitions="*,Auto">
+                <Grid Padding="20,0,20,12" ColumnDefinitions="*,Auto">
                     <Label Grid.Column="0"
                            Text="YOUR ASSETS"
                            Style="{StaticResource LabelCaption}" />
                 </Grid>
 
-                <VerticalStackLayout Spacing="1" Margin="16,0">
+                <CollectionView ItemsSource="{Binding Entries}"
+                                Margin="16,0"
+                                ItemTemplate="{StaticResource PortfolioEntryTemplate}"
+                                EmptyView="Brak pozycji — dodaj pierwszego coina!" />
 
-                    <Border Style="{StaticResource CardBorder}"
-                            Margin="0,0,0,8">
-                        <Grid ColumnDefinitions="Auto,*,Auto"
-                              Padding="16,14"
-                              ColumnSpacing="14">
-
-                            <Border Grid.Column="0"
-                                    WidthRequest="44"
-                                    HeightRequest="44"
-                                    Padding="0"
-                                    BackgroundColor="#2C2215"
-                                    Stroke="Transparent"
-                                    StrokeThickness="0">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="14" />
-                                </Border.StrokeShape>
-                                <Label Text="₿"
-                                       FontSize="22"
-                                       TextColor="#F7931A"
-                                       HorizontalOptions="Center"
-                                       VerticalOptions="Center" />
-                            </Border>
-
-                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                                <Label Text="Bitcoin" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource OnSurfaceColor}" />
-                                <Label Text="0.4821 BTC" Style="{StaticResource LabelCaption}" />
-                            </VerticalStackLayout>
-
-                            <VerticalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center" HorizontalOptions="End">
-                                <Label Text="$29,142.00" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource OnSurfaceColor}" HorizontalOptions="End" />
-                                <Label Text="▲ +3.21%" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource PositiveColor}" HorizontalOptions="End" />
-                            </VerticalStackLayout>
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
-                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14" ColumnSpacing="14">
-                            <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" Padding="0" BackgroundColor="#1A1A2E" Stroke="Transparent" StrokeThickness="0">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="14" />
-                                </Border.StrokeShape>
-                                <Label Text="Ξ" FontSize="22" TextColor="#627EEA" HorizontalOptions="Center" VerticalOptions="Center" />
-                            </Border>
-                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                                <Label Text="Ethereum" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource OnSurfaceColor}" />
-                                <Label Text="5.2300 ETH" Style="{StaticResource LabelCaption}" />
-                            </VerticalStackLayout>
-                            <VerticalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center" HorizontalOptions="End">
-                                <Label Text="$13,821.50" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource OnSurfaceColor}" HorizontalOptions="End" />
-                                <Label Text="▲ +7.89%" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource PositiveColor}" HorizontalOptions="End" />
-                            </VerticalStackLayout>
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
-                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14" ColumnSpacing="14">
-                            <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" Padding="0" BackgroundColor="#121E24" Stroke="Transparent" StrokeThickness="0">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="14" />
-                                </Border.StrokeShape>
-                                <Label Text="◎" FontSize="22" TextColor="#9945FF" HorizontalOptions="Center" VerticalOptions="Center" />
-                            </Border>
-                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                                <Label Text="Solana" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource OnSurfaceColor}" />
-                                <Label Text="32.750 SOL" Style="{StaticResource LabelCaption}" />
-                            </VerticalStackLayout>
-                            <VerticalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center" HorizontalOptions="End">
-                                <Label Text="$4,780.25" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource OnSurfaceColor}" HorizontalOptions="End" />
-                                <Label Text="▼ -1.44%" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource NegativeColor}" HorizontalOptions="End" />
-                            </VerticalStackLayout>
-                        </Grid>
-                    </Border>
-
-                    <Border Style="{StaticResource CardBorder}" Margin="0,0,0,8">
-                        <Grid ColumnDefinitions="Auto,*,Auto" Padding="16,14" ColumnSpacing="14">
-                            <Border Grid.Column="0" WidthRequest="44" HeightRequest="44" Padding="0" BackgroundColor="#1E1520" Stroke="Transparent" StrokeThickness="0">
-                                <Border.StrokeShape>
-                                    <RoundRectangle CornerRadius="14" />
-                                </Border.StrokeShape>
-                                <Label Text="⬡" FontSize="22" TextColor="#375BD2" HorizontalOptions="Center" VerticalOptions="Center" />
-                            </Border>
-                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                                <Label Text="Chainlink" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource OnSurfaceColor}" />
-                                <Label Text="124.000 LINK" Style="{StaticResource LabelCaption}" />
-                            </VerticalStackLayout>
-                            <VerticalStackLayout Grid.Column="2" Spacing="3" VerticalOptions="Center" HorizontalOptions="End">
-                                <Label Text="$648.96" FontSize="15" FontAttributes="Bold" TextColor="{StaticResource OnSurfaceColor}" HorizontalOptions="End" />
-                                <Label Text="▲ +2.10%" FontSize="12" FontAttributes="Bold" TextColor="{StaticResource PositiveColor}" HorizontalOptions="End" />
-                            </VerticalStackLayout>
-                        </Grid>
-                    </Border>
-
-                </VerticalStackLayout>
             </VerticalStackLayout>
         </ScrollView>
 
@@ -257,7 +235,7 @@
                    VerticalOptions="Center"
                    Margin="0,-2,0,0" />
         </Border>
-        
+
     </Grid>
 
 </ContentPage>
